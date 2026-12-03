@@ -21,6 +21,10 @@ export function proxy(request: NextRequest) {
   const host = extractHost(request);
   const { pathname, search } = request.nextUrl;
 
+  if (pathname === "/icon" || pathname === "/apple-icon") {
+    return NextResponse.next();
+  }
+
   if (host === "www.modalica.pe") {
     const canonical = new URL(`https://modalica.pe${pathname}${search}`);
     return NextResponse.redirect(canonical, 308);

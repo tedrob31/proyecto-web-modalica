@@ -11,6 +11,8 @@ export const RESERVED_SLUGS = new Set([
   "logout",
   "_next",
   "favicon.ico",
+  "icon",
+  "apple-icon",
   "robots.txt",
   "sitemap.xml",
   "health",

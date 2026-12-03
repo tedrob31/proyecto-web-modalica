@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VerticalVideoPlayer } from "@/components/VerticalVideoPlayer";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { WhatsAppCtaButton } from "@/components/WhatsAppCtaButton";
 import { buildPublicMediaUrl } from "@/lib/env";
 import { getCachedSiteConfig } from "@/lib/site-config";
 
@@ -35,15 +35,10 @@ export default async function LandingPage() {
         </section>
 
         <footer className="fixed inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[360px] sm:static sm:inset-auto sm:w-full">
-          <a
+          <WhatsAppCtaButton
             href={landing.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-6 py-4 text-base font-semibold text-white shadow-[0_14px_34px_-6px_rgba(37,211,102,0.7)] ring-2 ring-white/80 transition hover:-translate-y-0.5 hover:bg-[#20bd5a] active:translate-y-0 sm:py-3.5 sm:ring-0"
-          >
-            <WhatsAppIcon className="h-5 w-5" />
-            <span>{landing.whatsappLabel}</span>
-          </a>
+            label={landing.whatsappLabel}
+          />
         </footer>
       </div>
     </main>

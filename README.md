@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Modalica Web (`modalica.pe` & `app.modalica.pe`)
 
-## Getting Started
+Aplicación Next.js (`output: 'standalone'`) que combina:
+- **Landing pública (`modalica.pe`)**: diseño blanco minimalista, título y subtítulo centrados, video vertical 9:16 en autoplay/bucle sin controles nativos y botón inferior hacia WhatsApp.
+- **Acortador dinámico (`modalica.pe/[slug]`)**: redirecciones temporales `307` (preconfigurado `/grupo`).
+- **Panel administrativo (`app.modalica.pe`)**: login protegido por variables de entorno + cookie HMAC-SHA256, edición de landing, gestión de enlaces cortos y subida directa de videos MP4 a **Cloudflare R2** bajo el prefijo aislado `modalica/web/`.
 
-First, run the development server:
+## Desarrollo en local
 
+1. Copia `.env.example` a `.env.local` y completa tus credenciales:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Inicia el servidor de desarrollo:
+   ```bash
+   npm run dev
+   ```
+3. Rutas en local (`localhost:3000`):
+   - Landing: `http://localhost:3000`
+   - Acortador de prueba: `http://localhost:3000/grupo`
+   - Login / Panel admin: `http://localhost:3000/login` y `http://localhost:3000/admin`
+   - También puedes probar el ruteo por subdominio en `http://app.localhost:3000`.
+
+> Si todavía no configuras las variables `R2_*`, el proyecto guarda temporalmente los cambios en `data/config.local.json` para que puedas probar la landing y el acortador en local.
+
+## Opcional: generar hash `scrypt` para `ADMIN_PASSWORD_HASH`
+
+Si prefieres no poner tu contraseña en texto plano dentro de Portainer / `.env`:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');const h=c.scryptSync('TU_CLAVE_AQUI',s,64).toString('hex');console.log('scrypt$'+s+'$'+h)"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Configuración CORS en Cloudflare R2 (bucket `modalica`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Para subir videos directamente desde el navegador hacia R2 usando *Presigned URLs*, agrega esta regla CORS en tu bucket `modalica` (Cloudflare Dashboard > R2 > `modalica` > Settings > CORS Policy):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://app.modalica.pe",
+      "http://localhost:3000",
+      "http://app.localhost:3000"
+    ],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["content-type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
-## Learn More
+## Despliegue con GitHub Actions, Portainer y Traefik
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Al hacer `push` a `main`, `.github/workflows/docker.yml` construye la imagen con Buildx y la publica en `ghcr.io/<tu-usuario>/modalica-web:latest`.
+2. En Portainer, ajusta `docker-compose.yml` con el nombre de tu red externa y `certresolver` de Traefik, y define las variables de entorno del stack.

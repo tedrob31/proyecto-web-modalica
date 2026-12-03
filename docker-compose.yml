@@ -1,0 +1,46 @@
+services:
+  modalica-web:
+    image: ghcr.io/${GITHUB_OWNER:-tedrob31}/modalica-web:latest
+    container_name: modalica-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      AUTH_SECRET: ${AUTH_SECRET}
+      PUBLIC_SITE_URL: https://modalica.pe
+      ADMIN_HOST: app.modalica.pe
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-modalica}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+    networks:
+      - r4tlabsnet
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=r4tlabsnet"
+      - "traefik.http.services.modalica-web.loadbalancer.server.port=3000"
+      # Landing + acortador (modalica.pe y www.modalica.pe)
+      - "traefik.http.routers.modalica-public.rule=Host(`modalica.pe`) || Host(`www.modalica.pe`)"
+      - "traefik.http.routers.modalica-public.entrypoints=websecure"
+      - "traefik.http.routers.modalica-public.tls=true"
+      - "traefik.http.routers.modalica-public.tls.certresolver=letsencrypt"
+      # Panel administrador (app.modalica.pe)
+      - "traefik.http.routers.modalica-admin.rule=Host(`app.modalica.pe`)"
+      - "traefik.http.routers.modalica-admin.entrypoints=websecure"
+      - "traefik.http.routers.modalica-admin.tls=true"
+      - "traefik.http.routers.modalica-admin.tls.certresolver=letsencrypt"
+
+networks:
+  r4tlabsnet:
+    external: true
